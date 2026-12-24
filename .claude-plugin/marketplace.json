@@ -1,5 +1,6 @@
 {
   "name": "dusk-landscape-mods",
+  "description": "Home of dusk-landscape, a pixel-style sunset backdrop for the Claude app",
   "owner": { "name": "dusk-landscape" },
   "plugins": [
     {

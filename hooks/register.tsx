@@ -8,10 +8,18 @@ const GROUND = '#0e0c0b' as const
 // Unique to this mod: its hook draws this scene and leaves any other alone.
 const SCENE = 'dusk-landscape'
 
-const { theme, problems } = makeColors({
+export const { theme, problems } = makeColors({
   label: 'Dusk landscape',
   only: 'dark',
-  roles: { accent: '#f26a2e', danger: '#e5484d', success: '#6fa85a', warning: '#e0a030', pro: '#c58bd6' },
+  roles: {
+    // Stop 500 is the hover fill. The ink on these two is black, so hovering
+    // lightens them: the default, a darker step, drops the ink under 4.5:1.
+    accent: { seed: '#f26a2e', stops: { 500: '#e35900' } },
+    danger: { seed: '#e5484d', stops: { 500: '#e84b50' } },
+    success: '#6fa85a',
+    warning: '#e0a030',
+    pro: '#c58bd6',
+  },
   dark: {
     gray: {
       anchors: {
@@ -23,6 +31,8 @@ const { theme, problems } = makeColors({
         'text-secondary': '#d3c3b9',
         'text-muted': '#a8968b',
       },
+      // Strong borders are a tint of this; any darker and they fade on surface-3.
+      stops: { 0: '#fffdfc' },
     },
   },
 })
