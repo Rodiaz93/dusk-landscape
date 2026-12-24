@@ -1,12 +1,12 @@
 {
   "name": "dusk-landscape-mods",
-  "description": "Home of dusk-landscape, a pixel-style sunset backdrop for the Claude app",
+  "description": "Home of dusk-landscape, a pixel-style sunset for the Claude desktop app",
   "owner": { "name": "dusk-landscape" },
   "plugins": [
     {
       "name": "dusk-landscape",
       "source": "./",
-      "description": "A dithered orange dusk over mountains along the top of the Claude window"
+      "description": "A dithered orange dusk over mountains, above the message box in the Claude desktop app"
     }
   ]
 }
