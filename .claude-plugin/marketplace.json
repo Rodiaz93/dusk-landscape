@@ -1,0 +1,11 @@
+{
+  "name": "dusk-landscape-mods",
+  "owner": { "name": "dusk-landscape" },
+  "plugins": [
+    {
+      "name": "dusk-landscape",
+      "source": "./",
+      "description": "A dithered orange dusk over mountains along the top of the Claude window"
+    }
+  ]
+}
