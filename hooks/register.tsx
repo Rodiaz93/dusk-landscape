@@ -1,12 +1,11 @@
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { LANDSCAPE } from './scene'
+import { LANDSCAPE, PANORAMA } from './scene'
 
 const GROUND = '#0e0c0b' as const
-
-// Unique to this mod: its hook draws this scene and leaves any other alone.
-const SCENE = 'dusk-landscape'
+const PANE = 'dusk-landscape'
+const ALT = 'An orange sun setting behind dithered mountains'
 
 export const { theme, problems } = makeColors({
   label: 'Dusk landscape',
@@ -37,16 +36,9 @@ export const { theme, problems } = makeColors({
   },
 })
 
-const LOOK: ThemeSetArgs = {
-  colors: theme,
-  overrideColorScheme: 'dark',
-  // No blur: it would smear the pixels.
-  backdrop: { scene: SCENE, glass: { blur: 0, tint: GROUND, opacity: 0.4 } },
-}
-
-// The ground's own color: unseen below the landscape, and it keeps words
-// readable while they scroll over it.
-const row = { backgroundColor: GROUND, radius: 10, paddingX: 10 } as const
+// No backdrop: the desktop app hides one behind the chat in use, so the landscape
+// is a strip above the message box instead, where it also has its own room.
+const LOOK: ThemeSetArgs = { colors: theme, overrideColorScheme: 'dark' }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -58,30 +50,55 @@ export const register: Register = on => {
     try {
       await $.theme.set({
         ...LOOK,
-        style: {
-          UserMessage: { backgroundColor: '#3a1c10', color: '#ffe6d8' },
-          AssistantMessage: { ...row, paddingY: 4 },
-          ToolUse: row,
-        },
+        style: { UserMessage: { backgroundColor: '#3a1c10', color: '#ffe6d8' } },
       })
     } catch (error) {
       $.ui.log(String(error))
       await $.theme.set(LOOK)
     }
 
+    await $.command.register({
+      name: 'landscape',
+      description: 'Open the whole landscape in a pane beside the chat',
+    })
+
     return next(e)
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  on('command.run', { command: 'landscape' }, async $ => {
+    await $.ui.open({ id: PANE, title: 'Dusk landscape', backgroundColor: GROUND })
+    $.ui.invalidate('ui.render')
+
+    return { text: 'The landscape is open in a pane. Drag its tab to move it, or close it to bring the strip back.' }
+  })
+
+  on('ui.close', async ($, e, next) => {
+    const closed = await next(e)
+    $.ui.invalidate('ui.render')
+
+    return closed
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, ($, e, next) => {
+    if (e.surface === 'terminal') {
+      return next(e)
+    }
+    const { Svg } = $.ui.resolve(e)
+
+    return <Svg source={PANORAMA} alt={ALT} />
+  })
+
+  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    // The terminal has no Svg, a survey needs the room, and one landscape is enough.
     if (
-      (e.surface !== 'desktop' && e.surface !== 'mobile') ||
-      e.props.scene !== SCENE
+      e.surface === 'terminal' ||
+      e.props.hasSurvey ||
+      (await $.ui.panes()).some(pane => pane.id === PANE && pane.isPlaced)
     ) {
       return next(e)
     }
     const { Svg } = $.ui.resolve(e)
 
-    // Drawn alone, as an image or in a frame, so the markup must carry its xmlns.
-    return <Svg source={LANDSCAPE} alt="An orange sun setting behind dithered mountains" isInteractive />
+    return <Svg source={LANDSCAPE} alt={ALT} />
   })
 }
