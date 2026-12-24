@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
+import { problems } from './register'
 import { LANDSCAPE } from './scene'
 
 test('the landscape draws on both app surfaces', async $ => {
@@ -18,4 +19,8 @@ test('the landscape draws on both app surfaces', async $ => {
 // Without it the desktop app loads the markup as an image and paints nothing.
 test('the landscape declares the SVG namespace', async () => {
   expect(LANDSCAPE.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true)
+})
+
+test('the palette has no contrast problems', async () => {
+  expect(problems).toEqual([])
 })
