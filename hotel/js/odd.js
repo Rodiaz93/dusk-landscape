@@ -142,7 +142,7 @@ export const ODD = {
   upside: {
     mid(p, room) {
       const c = room.colors
-      p.at(120, 12, () => {
+      p.at(120, 1, () => {
         p.box(-26, -26, 52, 3, c.wood)
         for (const x of [-24, 22]) p.box(x, -23, 2, 23, c.woodDark)
         p.oval(-8, -29, 6, 2, '#fff4dc')
@@ -514,7 +514,7 @@ export const ODD = {
     back(p, room, t) {
       if (room.guest === undefined) return
       for (let i = 4; i > 0; i--) {
-        p.faint(0.34 - i * 0.055, () => p.at(120 + room.side * (62 - i * 27), 150 - i * 3, () => {
+        p.faint(0.62 - i * 0.1, () => p.at(120 + room.side * (62 - i * 27), 150 - i * 3, () => {
           figure(p, { ...room.guest.look, top: '#dfe8f0', bottom: '#b8c8d8', skin: '#f0f4f8', hairColor: '#c8d4e0', trim: '#fff' }, { lean: Math.sin(t * 0.8 - i) * 0.06, arms: [[0.1, 0.3], [-0.1, 0.1]] }, t - i)
         }, { sx: -room.side * 1.2, sy: 1.2 }))
       }
@@ -526,12 +526,13 @@ export const ODD = {
       const r = rng(room.seed)
       for (let i = 0; i < 17; i++) {
         const side = i % 2 ? 1 : -1
-        const x0 = 120 + side * r.range(82, 122)
+        // They leave the guest room to breathe.
+        const x0 = 120 + side * r.range(side === room.side ? 104 : 82, 122)
         const pts = [x0, -4]
         let x = x0
         const n = r.int(6, 12)
         for (let k = 1; k < n; k++) {
-          x += r.range(-9, 9) - side * 1.6
+          x += r.range(-9, 9) - (side === room.side ? 0 : side * 1.6)
           pts.push(x + Math.sin(t * 0.5 + k + i) * 1, k * 13)
         }
         p.curve(pts, 1.3, '#2f5f44')
@@ -564,7 +565,7 @@ export const ODD = {
   },
 
   small: { scale: 1.78 },
-  vast: { scale: 0.4 },
+  vast: { scale: 0.46 },
 
   gravity: {
     front(p, room, t) {

@@ -91,27 +91,30 @@ export const LARGE = {
     p.glow(-26.5, -54, 18, '#ffb050', 0.6)
     if (room.guest?.act === 'piano') {
       const s = Math.sin(t * 2.4)
-      p.at(0, 13, () => {
-        p.round(-13, -19, 26, 5, 1.6, c.cloth)
-        p.line([-10, -15, -11, 0], 1.8, c.woodDark)
-        p.line([10, -15, 11, 0], 1.8, c.woodDark)
-      })
       // Seen from behind, which is how you mostly see a pianist.
       const l = room.guest.look
       const top = l.top ?? '#33263a'
-      p.line([-5, -24, -13 + s * 3, -23, -11 + s * 7, -26], 4, shade(top, -0.2))
-      p.line([5, -24, 13 + s * 2, -23, 11 + s * 6, -26], 4, shade(top, 0.1))
-      p.blob([-8, -4, -8, -20, -5, -31, 5, -31, 8, -20, 8, -4], shade(top, -0.2))
-      p.blob([-4, -5, -4, -20, -1, -30, 5, -30, 7, -20, 7, -5], top)
-      p.oval(s * 0.8, -36.6, 5, 5.8, l.hairColor ?? '#2a1a18')
-      p.oval(1 + s * 0.8, -38, 3, 2.6, shade(l.hairColor ?? '#2a1a18', 0.2))
+      p.at(0, 21, () => {
+        for (const x of [-10, 9]) p.box(x, -15, 2, 15, c.woodDark)
+        p.round(-13, -19, 26, 5, 1.6, c.cloth)
+        for (const side of [-1, 1]) {
+          const reach = 11 + side * s * 4
+          p.line([side * 5, -34, side * 13, -28, side * reach, -36], 4.6, shade(top, side < 0 ? -0.3 : -0.05))
+          p.oval(side * reach, -37, 2.2, 2, l.skin ?? '#c98258')
+        }
+        p.blob([-8, -14, -8.6, -28, -6, -39, 6, -39, 8.6, -28, 8, -14], shade(top, -0.28))
+        p.blob([-3, -15, -4, -28, -1, -38, 6, -38, 7.4, -28, 7, -15], top)
+        p.oval(s * 0.9, -44.6, 5.4, 6.4, l.skin ?? '#c98258')
+        p.oval(s * 0.9, -46.4, 5.8, 5.6, l.hairColor ?? '#2a1a18')
+        p.oval(1.4 + s * 0.9, -48, 3.2, 2.8, shade(l.hairColor ?? '#2a1a18', 0.3))
+      }, { sx: 1.12 })
     }
   },
   bath(p, c, t, room) {
     p.line([-27, -20, -27, -58, -13, -58], 1.8, c.metal)
     p.poly([-17, -57, -9, -57, -7, -53, -19, -53], c.metal)
     if (room.guest?.act === 'bath') {
-      p.at(-4, 2, () => figure(p, { ...room.guest.look, wear: 'tank', top: room.guest.look.skin ?? '#e2a276' }, { hip: [-8, -14], lean: -0.1, legs: [[1.5, 1.5], [1.5, 1.5]], arms: [[1.1, 1.7 + Math.sin(t * 1.4) * 0.3], [0.8, 1.2]] }, t))
+      p.at(-6, 1, () => figure(p, { ...room.guest.look, wear: 'tank', top: room.guest.look.skin ?? '#e2a276' }, { hip: [-6, -17], lean: -0.16, legs: [[1.5, 1.5], [1.5, 1.5]], arms: [[1.5, 2.3 + Math.sin(t * 1.4) * 0.3], [0.8, 1.2]] }, t), { sx: 1.3 })
     }
     p.blob([-33, -26, -31, -4, -22, -2.6, 22, -2.6, 31, -5, 34, -26, 0, -24], '#fff0e0')
     p.blob([-29, -23, -27, -6, 4, -4, 4, -22], '#fffaf2')

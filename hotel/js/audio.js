@@ -346,7 +346,7 @@ export class Audio {
 
     const near = story.nearness(place)
     const isBell = near > 0 && !this.isTalking && Math.sin(t * 1.6) > -0.2
-    this.ringGain.gain.setTargetAtTime(isBell ? near * near * 0.55 + 0.03 : 0, now, 0.012)
+    this.ringGain.gain.setTargetAtTime(isBell ? near * near * 0.36 + 0.03 : 0, now, 0.012)
     this.ringFilter.frequency.setTargetAtTime(near === 1 ? 5200 : near > 0.4 ? 1500 : 640, now, 0.2)
   }
 

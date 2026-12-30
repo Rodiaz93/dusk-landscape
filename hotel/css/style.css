@@ -49,6 +49,7 @@ header {
 }
 header button, #languages { pointer-events: auto; }
 nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; margin-inline-start: auto; }
+claude-share { pointer-events: auto; --claude-color: var(--pale); --claude-background: var(--night); --claude-radius: 0; --claude-height: 44px; --claude-font-family: Crepusculo, monospace; }
 #languages { position: absolute; top: calc(100% + 2px); right: var(--edge); display: grid; background: var(--night); box-shadow: 0 0 0 2px var(--ember); z-index: 3; }
 #languages [aria-current=true] { color: var(--sun); }
 [data-view=title] .mark { visibility: hidden; }
