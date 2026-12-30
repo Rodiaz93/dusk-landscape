@@ -88,3 +88,8 @@ export const noise2 = (x, y) => {
   const top = a + (b - a) * u
   return top + (c + (d - c) * u - top) * v
 }
+
+/** One raw value from the tile, for texture too small to need smoothing. */
+export const speck = (x, y) => TILE[((Math.floor(y) & MASK) << 8) | (Math.floor(x) & MASK)]
+/** Falls from 1 toward 0 much as exp(-q) does, for less work. */
+export const fall = q => 1 / (1 + q * (1 + q * (0.5 + q * 0.17)))

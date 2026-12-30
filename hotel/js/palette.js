@@ -49,7 +49,9 @@ export const morningOf = (ink, amount = 0.62) => {
 }
 
 export class Palette {
-  constructor(inks, morning = inks.map(c => morningOf(c))) {
+  constructor(inks, morning = inks.map(c => morningOf(c)), isCoarse = false) {
+    // Rooms have more inks and flicker more, so they round colors harder and remember them sooner.
+    this.mask = isCoarse ? 0b111110111110111110 : 0b111111111111111111
     this.inks = inks
     this.colors = inks.map(rgb)
     this.morning = morning
@@ -113,13 +115,13 @@ export class Palette {
 
   /** Turns the pixels of a box from colors to dots of ink. */
   ink(source, target, width, x0, y0, x1, y1) {
-    const { table, a, b, packed: inks } = this
+    const { table, a, b, packed: inks, mask } = this
     for (let y = y0; y < y1; y++) {
       const row = (y & 7) << 3
       let i = y * width + x0
       for (let x = x0; x < x1; x++, i++) {
         const v = source[i]
-        const key = ((v & 0xfc) << 10) | ((v >> 4) & 0xfc0) | ((v >> 18) & 63)
+        const key = (((v & 0xfc) << 10) | ((v >> 4) & 0xfc0) | ((v >> 18) & 63)) & mask
         const dots = table[key] || this.fill(key)
         target[i] = inks[BAYER[row | (x & 7)] < dots - 1 ? b[key] : a[key]]
       }

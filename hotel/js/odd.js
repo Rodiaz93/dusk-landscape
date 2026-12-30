@@ -101,8 +101,8 @@ export const ODD = {
       p.fade(38, 22, 164, 66, '#0c1230', '#2a2f6a')
       const r = rng(room.seed)
       const spots = Array.from({ length: 70 }, () => [r() * 240, r() ** 1.3 * 82])
-      const inside = spots.filter(([x, y]) => y < 22 || (x > 40 && x < 200))
-      for (let i = 1; i < 9; i++) p.line([...inside[i], ...inside[i + 1]], 0.35, '#8a94d8')
+      const inside = spots.filter(([x, y]) => y < 22 || (x > 40 && x < 200)).sort((a, b) => a[0] - b[0])
+      for (let i = 1; i < inside.length - 1; i++) if (i % 7 < 5 && Math.abs(inside[i][1] - inside[i + 1][1]) < 34) p.line([...inside[i], ...inside[i + 1]], 0.35, '#8a94d8')
       inside.forEach(([x, y], i) => {
         const s = 0.6 + (i % 4) * 0.3 + Math.sin(t * 2 + i) * 0.2
         p.oval(x, y, s, s, i % 5 ? '#fff4dc' : '#ffc861')
@@ -662,6 +662,24 @@ export const ODD = {
         p.line([x - 16, 67 + a, x + 16, 67 - a], 1.2, '#dff2ee')
       })
       for (let i = 0; i < 8; i++) p.oval(x + Math.cos(i / 8 * TAU) * 15.6, 66 + Math.sin(i / 8 * TAU) * 15.6, 0.9, 0.9, '#7a5a20')
+    },
+  },
+
+  laptop: {
+    /** The night shift: a small screen that has kept working. */
+    ambient: '#3a3f7a',
+    mid(p, room, t) {
+      const x = 120 + room.side * 21
+      const y = 98
+      p.poly([x - 13, y, x + 13, y, x + 16, y + 3, x - 16, y + 3], '#8a94a8')
+      p.box(x - 12, y - 17, 24, 17, '#1c1420')
+      p.box(x - 10.6, y - 15.6, 21.2, 14, '#141a3a')
+      p.oval(x + 3, y - 8, 2.8, 2.8, '#ff9a68')
+      p.poly([x - 10.6, y - 1.6, x - 10.6, y - 5, x - 6, y - 8.6, x - 1, y - 4, x + 4, y - 7, x + 10.6, y - 3, x + 10.6, y - 1.6], '#8a2f0c')
+      const n = Math.floor(t * 2.2) % 5
+      for (let i = 0; i <= n; i++) p.box(x - 9.4, y - 14.4 + i * 1.5, 4 + (hash(i, 7 + Math.floor(t * 0.44)) % 9), 0.7, i === n ? '#fff4dc' : '#6a8ab0')
+      p.glow(x, y - 8, 46, '#8fb4e8', 0.5)
+      p.glow(120 - room.side * 40, 118, 40, '#6a8ab0', 0.2)
     },
   },
 

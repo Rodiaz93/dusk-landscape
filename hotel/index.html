@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hotel Crepúsculo</title>
+<meta name="claude:search" content="An endless pixel-art hotel to explore by zooming. Every window is a room with a guest who has something to say, every room has a painting, and every painting is another landscape with its own hotel. A telephone is ringing somewhere, and following it leads to the end of a small story. Dithered sunset colors, generated music, in English, Spanish and Portuguese. A cozy infinite zoom game and point-and-click toy.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0c0b">
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="hotel" data-view="title">
+  <canvas id="view" tabindex="0" role="application"></canvas>
+
+  <header>
+    <button id="home" class="mark" type="button">Hotel Crepúsculo</button>
+    <nav>
+      <button id="sound" type="button" aria-pressed="false"></button>
+      <button id="book-open" type="button"></button>
+      <button id="postcard" type="button" hidden></button>
+      <button id="language" type="button" aria-haspopup="true" aria-expanded="false"></button>
+    </nav>
+    <div id="languages" hidden></div>
+  </header>
+
+  <section id="title">
+    <h1>Hotel<br>Crepúsculo</h1>
+    <p id="lead">There is a hotel in the landscape. In every window, a room. In every room, a painting. In every painting, a landscape.</p>
+    <div class="acts"><button id="start" class="main" type="button">Go in</button></div>
+  </section>
+
+  <section id="card" aria-live="polite" hidden>
+    <p id="where"></p>
+    <h2 id="who"></h2>
+    <p id="says"></p>
+    <p id="hint"></p>
+    <div id="acts" class="acts"></div>
+  </section>
+
+  <aside id="book" aria-labelledby="book-title" hidden>
+    <div class="top"><h2 id="book-title"></h2><button id="book-close" type="button"></button></div>
+    <p id="book-lead"></p>
+    <p id="book-count"></p>
+    <ul id="book-list"></ul>
+  </aside>
+
+  <section id="end" hidden>
+    <h2 id="end-title"></h2>
+    <p id="end-lead"></p>
+    <p id="end-credits"></p>
+    <div class="acts"><button id="end-stay" class="main" type="button"></button></div>
+  </section>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

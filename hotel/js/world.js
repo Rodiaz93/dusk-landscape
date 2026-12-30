@@ -6,10 +6,10 @@ import { Palette } from './palette.js'
 import { hash, hashText, rng } from './rand.js'
 
 const palettes = new Map()
-export const paletteOf = (name, inks, morning) => {
+export const paletteOf = (name, inks, morning, isCoarse) => {
   let p = palettes.get(name)
   if (p === undefined) {
-    p = new Palette(inks, morning)
+    p = new Palette(inks, morning, isCoarse)
     palettes.set(name, p)
   }
   return p
@@ -47,7 +47,7 @@ export const makeWorldMaker = route => (path, key) => {
     biome, plan, seed, hotel, windows,
     sky: plan.sky, layers: plan.layers, trees: plan.treeList,
     palette: paletteOf(biome, plan.inks, plan.morning),
-    place: plan.names[seed % plan.names.length],
+    place: seed,
     spot: { x, y, k },
   }
 }

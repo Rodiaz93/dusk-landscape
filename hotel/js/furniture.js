@@ -487,6 +487,7 @@ export const CORNER = {
 
 /** What lights the room from above. */
 export const LIGHT = {
+  none() {},
   pendant(p, c) {
     p.line([0, -30, 0, 4], 0.7, '#1c1420')
     p.poly([-9, 10, -3, 3, 3, 3, 9, 10], c.accent)

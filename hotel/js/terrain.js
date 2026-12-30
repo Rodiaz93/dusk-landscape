@@ -1,7 +1,7 @@
 // The ground and the sky, pixel by pixel. A height is a sum of waves that never runs out of smaller ones,
 // so a ridge is as crisp from far away as it is from the hotel's front steps.
 
-import { clamp, hash, noise1, noise2, smooth, TAU } from './rand.js'
+import { clamp, fall, hash, noise1, noise2, smooth, speck, TAU } from './rand.js'
 
 const LINE_LIT = 1.35
 
@@ -18,14 +18,10 @@ const waves = (x, s, { f, amp, seed, rough = 0.5, sharp = 0 }) => {
   return y
 }
 
-// The same grain at any zoom: the octaves that are about the size of a few pixels, faded in and out.
+// The same grain at any zoom: specks a few pixels wide, whatever a pixel is worth.
 const grain = (x, y, s) => {
-  const level = Math.log2(s) - 2.2
-  const k = Math.floor(level)
-  const f = level - k
-  const a = 2 ** k
-  const b = a * 2
-  return noise2(x * a + k * 17.3, y * a) * (1 - f) + noise2(x * b + k * 17.3 + 17.3, y * b) * f
+  const k = 2 ** Math.floor(Math.log2(s) - 1)
+  return speck(x * k, y * k) * 0.8
 }
 
 /** Levels the ground where a building stands. */
@@ -53,10 +49,10 @@ export const ridge = o => {
       const lean = slope > 0 ? -0.75 : 0.75
       const run = noise2((x + depth * lean) * fold + o.seed * 5.1, depth * fold * 0.32 + o.seed)
       const fine = noise2((x + depth * lean) * fold * 3.1, depth * fold * 0.9 + 9)
-      const near = Math.exp(-depth / fade)
+      const near = fall(depth / fade)
       let v = dark + light * (facing * (0.35 + 0.75 * near) * clamp(0.5 + run * 1.3 + fine * 0.35) + near * 0.16)
       if (snow > 0) v += snow * near * clamp(0.6 + run) * 0.6
-      return clamp(v + grain(x, y, s) * 0.1)
+      return clamp(v + grain(x, y, s) * 0.09)
     },
   }
 }
@@ -69,7 +65,7 @@ export const hill = o => {
     top: (x, s) => level(base - waves(x, s, { rough: 0.32, ...o }), x, o.flat),
     shade(x, y, depth, s, slope) {
       if (edge > 0 && depth * s < LINE_LIT) return edge
-      const near = Math.exp(-depth / fade)
+      const near = fall(depth / fade)
       let v = dark + light * near * (0.65 + slope * 0.6)
       if (rows > 0) {
         const at = (x * 0.35 + depth * 1.9 + noise1(x * 0.05) * 3) * rows
@@ -138,7 +134,7 @@ export const blocks = o => {
       const fy = y / 2.3 - cy
       const isPane = fx > 0.28 && fx < 0.74 && fy > 0.25 && fy < 0.75
       const isOn = (hash(cx + cy * 31, b.h) & 1023) / 1023 < lit
-      const v = dark + (b.f > 0.5 ? 0.06 : 0) + Math.exp(-depth / 60) * 0.06
+      const v = dark + (b.f > 0.5 ? 0.06 : 0) + fall(depth / 60) * 0.06
       return isPane && isOn && s * width / cols > 1.6 ? 0.72 + (b.h & 15) / 55 : v
     },
   }
@@ -173,11 +169,13 @@ export class Painter {
     this.height = height
     this.image = new ImageData(width, height)
     this.px = new Int32Array(this.image.data.buffer)
+    /** 0 at dusk and 1 in the morning: the sun stands higher and the sky lets more through. */
+    this.dawn = 0
   }
 
   /** Paints a world's sky and ground into the box, given where the world's corner is and its scale. */
-  paint(world, t, tx, ty, s, x0, y0, x1, y1) {
-    const { px, width } = this
+  paint(world, t, tx, ty, s, x0, y0, x1, y1, from = 0, every = 1) {
+    const { px, width, dawn } = this
     const { sky, layers } = world
     const n = layers.length
     const tops = new Float64Array(n)
@@ -185,16 +183,20 @@ export class Painter {
     const { sun, horizon, glow = 0, rays = 0, cloud = 0, stars = 0 } = sky
     const table = sky.table
     const step = 1 / s
-    const skyAt = (wx, wy) => {
-      let v = (sky.lift ?? 0) + clamp(wy / horizon) ** (sky.curve ?? 1.4) * (sky.reach ?? 0.62)
+    const base = wy => (sky.lift ?? 0) + dawn * 0.14 + clamp(wy / horizon) ** (sky.curve ?? 1.4) * (sky.reach ?? 0.62)
+    const rows = (this.rows ??= new Float64Array(this.height))
+    for (let y = y0; y < y1; y++) rows[y] = base((y + 0.5 - ty) * step)
+    const skyAt = (wx, wy, start) => {
+      let v = start
       if (sun !== undefined) {
         const dx = wx - sun.x
-        const dy = wy - sun.y
+        const dy = wy - sun.y + dawn * 16
         const d = Math.sqrt(dx * dx + dy * dy)
         if (d < sun.r) return -1
-        v += glow * Math.exp(-(d - sun.r) / (sun.reach ?? 26))
+        const reach = sun.reach ?? 26
+        if (d < sun.r + reach * 7) v += glow * fall((d - sun.r) / reach)
       }
-      if (cloud > 0) {
+      if (cloud > 0 && wy > 0) {
         const c = noise2(wx * 0.021 + t * 0.012, wy * 0.09) + noise2(wx * 0.06 + t * 0.02, wy * 0.24) * 0.5
         v += cloud * clamp(c - 0.1) * clamp(wy / 40)
       }
@@ -205,7 +207,7 @@ export class Painter {
       return v
     }
 
-    for (let x = x0; x < x1; x++) {
+    for (let x = x0 + ((from + every - (x0 % every)) % every); x < x1; x += every) {
       const wx = (x + 0.5 - tx) * step
       for (let k = 0; k < n; k++) {
         const layer = layers[k]
@@ -229,18 +231,18 @@ export class Painter {
       }
       for (let y = y0, i = y0 * width + x; y < end; y++, i += width) {
         const wy = (y + 0.5 - ty) * step
-        const v = skyAt(wx, wy)
+        const v = skyAt(wx, wy, rows[y])
         px[i] = v < 0 ? sun.packed : table[(clamp(v) * 255) | 0]
       }
     }
 
     for (const layer of layers) {
-      if (layer.isWater) this.reflect(layer, skyAt, table, world, t, tx, ty, s, x0, y0, x1, y1)
+      if (layer.isWater) this.reflect(layer, (wx, wy) => skyAt(wx, wy, base(wy)), table, world, t, tx, ty, s, x0, y0, x1, y1, from, every)
     }
-    if (stars > 0) this.stars(world, t, tx, ty, s, x0, y0, x1, y1)
+    if (stars > 0 && dawn < 0.6) this.stars(world, t, tx, ty, s, x0, y0, x1, y1)
   }
 
-  reflect(layer, skyAt, table, world, t, tx, ty, s, x0, y0, x1, y1) {
+  reflect(layer, skyAt, table, world, t, tx, ty, s, x0, y0, x1, y1, from, every) {
     const { px, width } = this
     const line = layer.base * s + ty
     const { calm = 1, tint = 0.86, table: deep } = layer
@@ -257,7 +259,8 @@ export class Painter {
       const k0 = 0.075 / size
       const shift0 = hash(row & 0xffff, 17) % 997 + t * 0.21
       const shift1 = hash((row + 1) & 0xffff, 17) % 997 + t * 0.21
-      for (let x = x0, i = y * width + x0; x < x1; x++, i++) {
+      const first = x0 + ((from + every - (x0 % every)) % every)
+      for (let x = first, i = y * width + first; x < x1; x += every, i += every) {
         const wx = (x + 0.5 - tx) * step
         const n0 = noise1(wx * k0 + shift0)
         const wave = (n0 + (noise1(wx * k0 + shift1) - n0) * soft) * calm

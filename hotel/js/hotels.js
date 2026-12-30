@@ -79,6 +79,14 @@ const dress = (p, win, ink, kind, t, seed) => {
   p.box(x - f, y - f, w + f * 2, h + f * 2, shade(ink.trim, -0.2))
   p.box(x - f, y - f, w + f * 2, 0.08, shade(ink.trim, 0.3))
   if (w * p.s < 22) return
+  if (w * p.s > 90) {
+    // The moulding, for anyone with their nose to it.
+    for (const [d, tone] of [[0.23, 0.35], [0.17, -0.5], [0.13, 0.15], [0.05, -0.55]]) {
+      p.box(x - d, y - d, 0.03, h + d * 2, shade(ink.trim, tone))
+      p.box(x + w + d - 0.03, y - d, 0.03, h + d * 2, shade(ink.trim, tone * 0.6 - 0.1))
+      p.box(x - d, y - d, w + d * 2, 0.03, shade(ink.trim, tone))
+    }
+  }
 
   const isOpen = kind !== 'port'
   if (isOpen && r & 1) {

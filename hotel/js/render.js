@@ -4,6 +4,9 @@ import { Pen } from './draw.js'
 import { Painter } from './terrain.js'
 import { clamp } from './rand.js'
 
+/** Rooms narrower than this many pixels are drawn from a kept picture. */
+const THUMB = 96
+
 export class Renderer {
   constructor({ tree, drawRoom, canvas }) {
     this.tree = tree
@@ -13,6 +16,9 @@ export class Renderer {
     this.scene = document.createElement('canvas')
     this.ctx = this.scene.getContext('2d', { willReadFrequently: true })
     this.pen = new Pen(this.ctx)
+    this.turn = 0
+    this.thumbs = new Map()
+    this.budget = 0
     this.resize(canvas.width, canvas.height)
   }
 
@@ -34,6 +40,8 @@ export class Renderer {
     this.t = t
     this.state = state
     this.areas = []
+    this.budget = 4
+    this.frame = (this.frame ?? 0) + 1
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.globalAlpha = 1
     ctx.fillStyle = '#0e0c0b'
@@ -55,6 +63,43 @@ export class Renderer {
     else this.room(node, tx, ty, s, box, depth)
   }
 
+  /** A small room is drawn once in a while, off to the side, and kept. */
+  thumb(room, x, y, w, h, clip) {
+    let kept = this.thumbs.get(room.key)
+    if (kept === undefined) {
+      const canvas = document.createElement('canvas')
+      canvas.width = THUMB
+      canvas.height = THUMB * 0.75
+      kept = { ctx: canvas.getContext('2d', { willReadFrequently: true }), canvas, when: -99 }
+      kept.pen = new Pen(kept.ctx)
+      this.thumbs.set(room.key, kept)
+      if (this.thumbs.size > 160) this.thumbs.delete(this.thumbs.keys().next().value)
+    }
+    if (kept.when < 0 || (this.budget > 0 && this.frame - kept.when > 7)) {
+      this.budget -= 1
+      kept.when = this.frame
+      const { pen } = kept
+      kept.ctx.setTransform(1, 0, 0, 1, 0, 0)
+      const all = [0, 0, THUMB, THUMB * 0.75]
+      pen.aim(0, 0, THUMB / 240, all)
+      this.drawRoom(pen, room, this.t, this.state, 'back')
+      const b = room.painting
+      if (!b.isHidden) {
+        const { ramp } = this.tree.inside(room).sky
+        pen.fade(b.x, b.y, b.w, b.h * 0.7, ramp.at(-3)?.[1] ?? ramp[0][1], ramp.at(-1)[1])
+        pen.box(b.x, b.y + b.h * 0.68, b.w, b.h * 0.32, ramp[0][1])
+      }
+      this.drawRoom(pen, room, this.t, this.state, 'front')
+    }
+    const box = [
+      Math.max(clip[0], Math.round(x)), Math.max(clip[1], Math.round(y)),
+      Math.min(clip[2], Math.round(x + w)), Math.min(clip[3], Math.round(y + h)),
+    ]
+    if (box[0] >= box[2] || box[1] >= box[3]) return
+    this.areas.push([box, room.palette])
+    this.clipTo(box, () => this.ctx.drawImage(kept.canvas, x, y, w, h))
+  }
+
   clipTo(box, draw) {
     const { ctx } = this
     ctx.save()
@@ -68,7 +113,14 @@ export class Renderer {
 
   world(world, tx, ty, s, box, depth) {
     const { ctx, painter, pen, t } = this
-    painter.paint(world, t, tx, ty, s, ...box)
+    painter.dawn = this.state.dawn ?? 0
+    // A picture that holds still is repainted in slices; the clouds are in no hurry.
+    const key = `${world.key}|${world.biome}|${tx}|${ty}|${s}|${box}|${painter.dawn}`
+    const isStill = depth === 0 && this.lastPaint === key
+    if (depth === 0) this.lastPaint = key
+    this.turn = (this.turn + 1) & 3
+    if (isStill) painter.paint(world, t, tx, ty, s, ...box, this.turn, 4)
+    else painter.paint(world, t, tx, ty, s, ...box)
     ctx.putImageData(painter.image, 0, 0, box[0], box[1], box[2] - box[0], box[3] - box[1])
     const { plan, hotel, spot } = world
     const hotelAt = (sy = 1) => pen.at(spot.x, spot.y, () => hotel.draw(pen, t), { sx: spot.k, sy: spot.k * sy })
@@ -87,16 +139,17 @@ export class Renderer {
       const wh = win.h * s
       if (wx > box[2] || wy > box[3] || wx + ww < box[0] || wy + wh < box[1]) continue
       if (ww < 7) {
-        const lit = this.tree.isLoopOpen && world.path.length === 0 ? win.isLit : win.isLit
         ctx.setTransform(1, 0, 0, 1, 0, 0)
         this.clipTo(box, () => {
-          const flash = win.isOnRoute && this.state.isRinging && Math.sin(t * 14) > 0 && Math.sin(t * 1.6) > -0.2
-          ctx.fillStyle = flash ? '#fffaf0' : lit ? world.hotel.ink.glow : world.hotel.ink.dark
+          const flash = win.isOnRoute && this.state.ringing?.has([...world.path, win.number].join('-')) && Math.sin(t * 14) > 0 && Math.sin(t * 1.6) > -0.2
+          ctx.fillStyle = flash ? '#fffaf0' : win.isLit ? world.hotel.ink.glow : world.hotel.ink.dark
           ctx.fillRect(Math.round(wx), Math.round(wy), Math.max(1, Math.round(ww)), Math.max(1, Math.round(wh)))
         })
         continue
       }
-      this.node(this.tree.room(world, win.number), wx, wy, ww / 240, box, depth + 1)
+      const room = this.tree.room(world, win.number)
+      if (ww < THUMB) this.thumb(room, wx, wy, ww, wh, box)
+      else this.node(room, wx, wy, ww / 240, box, depth + 1)
     }
     if (s < 60 && plan.front !== undefined) {
       this.clipTo(box, () => {

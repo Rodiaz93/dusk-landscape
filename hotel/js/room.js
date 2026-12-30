@@ -25,9 +25,19 @@ const SCHEMES = {
 }
 export const schemeNames = Object.keys(SCHEMES)
 
-const inksOf = s => {
+// Inks that a strange room needs and a plain one would only muddy.
+const EXTRA = {
+  flood: ['#1f6f86', '#8fd0d6'], deep: ['#1f7f98', '#8fd0d6'], whale: ['#243a5e', '#6f8aa8', '#c9d4da'], snow: ['#9fb4c8', '#e6eef2'],
+  stars: ['#0c1230', '#2a2f6a'], rain: ['#5f8aa8', '#b8c0cc'], moon: ['#d8c38a', '#3a3a66'], forest: ['#7da34a', '#d8c8b4'],
+  vines: ['#7da34a', '#f59ab0'], orange: ['#7da34a', '#ff8a2a'], balloons: ['#f59ab0', '#5fb0b0'], tentacles: ['#a8405a', '#ffd0c0'],
+  butterflies: ['#4aa0d0'], doorway: ['#6fb4d4', '#2f8fa8'], city: ['#1f2444', '#3a3f6a'], dune: ['#e0a860', '#f4c880'],
+  echo: ['#b8c8d8'], laptop: ['#141a3a', '#8a2f0c', '#ff9a68', '#6a8ab0'], sway: ['#1f6f86', '#8fc4d0'], leaves: ['#a43030', '#e8b04a'], laundry: ['#8fc4d0', '#f59ab0'], cats: ['#7a7484'],
+  mirrorball: ['#ff9ab8', '#8fe0e0'], parade: ['#5fb0b0'], fireflies: ['#d8e060'],
+}
+
+const inksOf = (s, odd) => {
   const c = SCHEMES[s]
-  return [...new Set([...COMMON, shade(c.wall, -0.55), c.wall, c.pattern, shade(c.floor, -0.3), c.floor, c.wood, c.cloth, c.accent])]
+  return [...new Set([...COMMON, ...(EXTRA[odd] ?? []), shade(c.wall, -0.55), c.wall, c.pattern, shade(c.floor, -0.3), c.floor, c.wood, c.cloth, c.accent])]
 }
 
 const PAPERS = {
@@ -284,13 +294,15 @@ export const makeRoomMaker = (guestFor, placeTone) => room => {
   const side = set.side ?? r.sign()
   const act = guest?.act
   const large = { bed: 'bed', bath: 'bath', piano: 'piano' }[act] ?? set.large ?? r.pick(Object.keys(LARGE).filter(k => k !== 'bath' && !(act === 'cook' && k === 'kitchen')))
+  const odd = guest?.odd ?? 'none'
   const wide = r.range(58, 66)
   const colors = {
     ...base, wallDark: shade(base.wall, -0.4), woodDark: shade(base.wood, -0.42), metal: '#c0bab4',
   }
   return {
     seed, guest, scheme, colors, side, large,
-    painting: { x: 120 - wide / 2 + (set.shift ?? r.range(-3, 3)), y: 42, w: wide, h: wide * 9 / 16 },
+    isSleeper: guest?.id === 'sleeper',
+    painting: { isHidden: guest?.id === 'sleeper', x: 120 - wide / 2 + (set.shift ?? r.range(-3, 3)), y: 42, w: wide, h: wide * 9 / 16 },
     frame: set.frame ?? r.pick(['gold', 'dark', 'pale', 'wood', 'gold']),
     paper: set.paper ?? r.pick(Object.keys(PAPERS)),
     floor: set.floor ?? r.pick(['planks', 'planks', 'tiles', 'carpet']),
@@ -299,27 +311,48 @@ export const makeRoomMaker = (guestFor, placeTone) => room => {
     middle: set.middle ?? r.pick(Object.keys(MIDDLE)),
     wall: set.wall ?? r.pick(Object.keys(WALL)),
     corner: set.corner ?? r.pick(Object.keys(CORNER)),
-    light: set.light ?? r.pick(Object.keys(LIGHT)),
+    light: set.light ?? r.pick(Object.keys(LIGHT).filter(k => k !== 'none')),
     sill: set.sill ?? r.pick(Object.keys(SILL)),
     phoneAt: 120 - side * 21,
-    odd: guest === undefined ? 'none' : guest.odd ?? 'none',
-    palette: paletteOf('room-' + scheme, inksOf(scheme)),
+    odd,
+    palette: paletteOf(`room-${scheme}-${EXTRA[odd] === undefined ? '' : odd}`, inksOf(scheme, odd), undefined, true),
     tone: placeTone(room),
   }
 }
 
+/** Acts that happen in the large piece of furniture. */
+const IN_LARGE = new Set(['bed', 'bath', 'piano'])
+
 /** Where a guest stands, for the pointer and for the lamp. */
 export const guestSpot = room => {
   if (room.guest === undefined) return undefined
-  const isInLarge = ['bed', 'bath', 'piano'].includes(room.guest.act)
+  const isInLarge = IN_LARGE.has(room.guest.act)
   const x = isInLarge ? 120 - room.side * 52 : 120 + room.side * 62
-  return { x, y: isInLarge ? 104 : 118, w: 56, h: 84 }
+  return { x, y: isInLarge ? 112 : 118, w: 56, h: 84 }
+}
+
+/** Everything is as dark as the hour, but for what the lamps reach. */
+const shine = (p, room, state, strength) => {
+  const { ctx } = p
+  const isDark = room.guest === undefined
+  const lampX = 120 - room.side * 8
+  const wake = state.dawn ?? 0
+  const deep = mix('#ffffff', isDark ? '#3a3a66' : ODD[room.odd].ambient ?? '#7a5a6c', strength * (1 - wake * 0.75))
+  const g = ctx.createRadialGradient(lampX, 20, 4, lampX, 46, 200)
+  g.addColorStop(0, isDark ? mix(deep, '#ffffff', 0.2) : '#ffffff')
+  g.addColorStop(isDark ? 0.3 : 0.46, isDark ? deep : mix(deep, '#ffffff', 0.6))
+  g.addColorStop(1, mix(deep, '#000000', 0.2 * strength * (1 - wake)))
+  ctx.globalCompositeOperation = 'multiply'
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 240, 180)
+  ctx.globalCompositeOperation = 'source-over'
 }
 
 export const drawRoom = (p, room, t, state, pass) => {
   const { colors: c, side, guest } = room
   const odd = ODD[room.odd]
   const isDark = guest === undefined
+  const isUp = room.isSleeper && state.isAwake
   const detail = 240 * p.s
   const isSmall = detail < 46
 
@@ -345,35 +378,33 @@ export const drawRoom = (p, room, t, state, pass) => {
   const far = floorAt(0.04)
   p.at(120, far.y, () => MIDDLE[room.middle](p, c, room), { sx: far.k })
   const back = floorAt(0.16)
-  p.at(120 - side * 57, back.y, () => LARGE[room.large](p, c, t, room), { sx: side * back.k * 0.92, sy: back.k * 0.92 })
+  const isBed = room.large === 'bed'
+  const size = back.k * (isBed ? 1.3 : 0.92)
+  p.at(120 - side * (isBed ? 62 : 57), isBed ? 148 : back.y, () => LARGE[room.large](p, c, t, isUp ? { ...room, guest: undefined } : room), { sx: side * size, sy: size })
   if (!isSmall) p.at(120 + side * 98, floorAt(0.34).y, () => CORNER[room.corner](p, c, t), { sx: 1.1 })
-  const isRinging = state.ringingAt === room.key
+  const isRinging = state.ringing?.has(room.key) === true
   telephone(p, room.phoneAt, far.y - 25.4, t, isRinging)
 
-  if (guest !== undefined && !['bed', 'bath', 'piano'].includes(guest.act)) {
+  p.at(120 - side * 8, 0, () => LIGHT[room.light](p, c, t))
+  shine(p, room, state, 0.72)
+
+  // The guest stands clear of the dark, whatever the hour.
+  if (isUp) {
+    const spot = floorAt(0.62)
+    p.oval(120 + side * 62, spot.y + 0.6, 21, 3.6, alpha('#080408', 0.42))
+    p.at(120 + side * 66, spot.y, () => ACTS.look(p, { ...guest.look, hat: undefined, isAsleep: (state.dawn ?? 0) < 0.12 }, t), { sx: -side * 1.5, sy: 1.5 })
+  } else if (guest !== undefined && !IN_LARGE.has(guest.act)) {
     const spot = floorAt(0.56)
-    const k = spot.k * 1.02 * (odd.scale ?? 1)
-    const reach = odd.scale > 1 ? 6 : 0
-    p.oval(120 + side * 62, spot.y + 0.6, 15 * k, 2.6, alpha('#080408', 0.42))
-    p.at(120 + side * (72 + reach), spot.y + (odd.scale > 1 ? 16 : 0), () => ACTS[guest.act ?? 'stand'](p, guest.look, t + room.seed % 50, c), { sx: -side * k, sy: k })
+    const scale = odd.scale ?? 1
+    const k = spot.k * 1.13 * scale
+    const x = 120 + side * 66
+    p.glow(x - side * 6, spot.y - 34, 62, '#ffc890', 0.2)
+    p.oval(x + side * 6, spot.y + 0.6, 15 * k, 2.6, alpha('#080408', 0.42))
+    p.at(x + side * (scale > 1 ? 14 : 8), spot.y + (scale > 1 ? 16 : 0), () => ACTS[guest.act ?? 'stand'](p, guest.look, t + room.seed % 50, c), { sx: -side * k, sy: k })
   }
   if (!isSmall) odd.mid?.(p, room, t)
-  p.at(120 - side * 8, 0, () => LIGHT[room.light](p, c, t))
-
-  // Light: everything is as dark as the hour, but for what the lamps reach.
-  const { ctx } = p
+  shine(p, room, state, 0.3)
   const lampX = 120 - side * 8
-  const ambient = isDark ? '#3a3a66' : odd.ambient ?? '#8a6a78'
-  const wake = state.dawn ?? 0
-  const low = wake > 0 ? mix(ambient, '#ffffff', wake * 0.8) : ambient
-  const g = ctx.createRadialGradient(lampX, 20, 4, lampX, 46, 190)
-  g.addColorStop(0, isDark ? mix(low, '#ffffff', 0.2) : '#ffffff')
-  g.addColorStop(isDark ? 0.3 : 0.42, isDark ? low : mix(low, '#ffffff', 0.62))
-  g.addColorStop(1, mix(low, '#000000', 0.28 * (1 - wake)))
-  ctx.globalCompositeOperation = 'multiply'
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 240, 180)
-  ctx.globalCompositeOperation = 'source-over'
   if (!isDark) p.glow(lampX, 13, 58, '#ffd98a', 0.34)
   const { x, y, w, h } = room.painting
   if (!room.painting.isHidden) p.glow(x + w / 2, y + h / 2, 74, room.tone, 0.3, 0.7)

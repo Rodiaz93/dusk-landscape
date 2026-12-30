@@ -65,7 +65,6 @@ const palm = (p, x, y, h, c, t) => {
 
 export const BIOMES = {
   dusk: {
-    names: ['the first landscape'],
     inks: ['#0e0c0b', '#2b120b', '#8a2f0c', '#ee5a1c', '#ff9a68', '#ffb08a', '#ffe9d2'],
     morning: ['#20315f', '#41568f', '#7d86b8', '#e79a86', '#ffc98a', '#ffe1a6', '#fffaf0'],
     style: 'grand',
@@ -102,7 +101,6 @@ export const BIOMES = {
   },
 
   salt: {
-    names: ['the salt flat', 'the flat white sea', 'the place where the sky is kept'],
     inks: ['#171d3d', '#2f4a86', '#6d9bcb', '#b9d3e6', '#f3a79c', '#ffd3b4', '#fff6e8', '#c94f63', '#ffb24d'],
     style: 'salt',
     hotel: { x: 196, y: 141, k: 1 },
@@ -144,7 +142,6 @@ export const BIOMES = {
   },
 
   sea: {
-    names: ['open water', 'the slow ocean', 'a sea with no other side'],
     inks: ['#07131f', '#0d2f45', '#14606f', '#2f9f98', '#9fe3cb', '#f5f0d2', '#f0a24a', '#c8463a'],
     style: 'liner',
     hotel: { x: 186, y: 151, k: 1.05 },
@@ -187,7 +184,6 @@ export const BIOMES = {
   },
 
   jungle: {
-    names: ['the green country', 'the forest that leans in', 'a valley of birds'],
     inks: ['#06130f', '#0f3320', '#1f6b38', '#6fae3d', '#d9e36c', '#f8f4c8', '#ea5a7c', '#1b4d59', '#f39a3c'],
     style: 'steps',
     hotel: { x: 176, y: 150, k: 1 },
@@ -239,7 +235,6 @@ export const BIOMES = {
   },
 
   desert: {
-    names: ['the red country', 'a desert with two suns', 'the long afternoon'],
     inks: ['#1c0d18', '#4a1a2c', '#8f3036', '#db643c', '#f4a64b', '#ffe3a3', '#3a6c79', '#a9d1bf', '#fff6e0'],
     style: 'mesa',
     hotel: { x: 150, y: 152, k: 1.05 },
@@ -279,7 +274,6 @@ export const BIOMES = {
   },
 
   city: {
-    names: ['the city that stays up', 'downtown, raining', 'ten thousand other windows'],
     inks: ['#07090f', '#151d35', '#28416f', '#d2356c', '#ff7fa3', '#36c4c4', '#ffe08c', '#93a0bf'],
     style: 'tower',
     hotel: { x: 172, y: 178, k: 1.08 },
@@ -318,7 +312,6 @@ export const BIOMES = {
   },
 
   reef: {
-    names: ['the bottom of a warm sea', 'forty fathoms, garden view', 'below'],
     inks: ['#031018', '#06293d', '#0b4f6c', '#1f8fa0', '#7fd6c8', '#ff7f5e', '#ffd4a6', '#f7f7e8'],
     style: 'domes',
     hotel: { x: 196, y: 168, k: 0.96 },
@@ -375,7 +368,6 @@ export const BIOMES = {
   },
 
   clouds: {
-    names: ['above the weather', 'a hotel with no address', 'the upper air'],
     inks: ['#2a3352', '#5a78aa', '#94badb', '#f6c7a6', '#ffe7ca', '#fffaf0', '#e1784f', '#a43c40'],
     style: 'balloon',
     hotel: { x: 178, y: 140, k: 0.92 },
@@ -411,7 +403,6 @@ export const BIOMES = {
   },
 
   moon: {
-    names: ['the quiet side of the moon', 'the Sea of Rest', 'one-sixth of everything'],
     inks: ['#050507', '#1b1c23', '#454750', '#87888f', '#cbcac1', '#f8f4e5', '#2d70b1', '#80c4e7', '#f3b43e'],
     style: 'modules',
     hotel: { x: 158, y: 150, k: 1.05 },
@@ -464,7 +455,6 @@ export const BIOMES = {
   },
 
   aurora: {
-    names: ['the far south', 'a night that crackles', 'the end of the road, and then some'],
     inks: ['#060a18', '#10203e', '#254e70', '#70a5ba', '#e0f2f0', '#1aa774', '#92f1b3', '#f3a75b', '#b14b6b'],
     style: 'lodge',
     hotel: { x: 168, y: 158, k: 1.05 },
@@ -526,7 +516,6 @@ export const BIOMES = {
   },
 
   volcano: {
-    names: ['the warm mountain', 'a slope with opinions', 'the floor of the world'],
     inks: ['#0a0607', '#2b1012', '#601515', '#b9240f', '#ff5b15', '#ffb12f', '#fff1b2', '#4c4b57', '#a39aa0'],
     style: 'fort',
     hotel: { x: 134, y: 154, k: 1 },
@@ -579,7 +568,6 @@ export const BIOMES = {
   },
 
   fields: {
-    names: ['the blue agave fields', 'a valley at supper time', 'where the road smells of rain'],
     inks: ['#151020', '#3e2442', '#7c3c4c', '#c96b4b', '#ebb256', '#fae8aa', '#5f7d46', '#2d4a3f', '#79b0a6'],
     style: 'hacienda',
     hotel: { x: 170, y: 150, k: 1.02 },
